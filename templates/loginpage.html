@@ -1,0 +1,218 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chit-Chat</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/4.6.0/css/bootstrap.min.css">
+    <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="{% static 'css/login.css' %}">
+</head>
+<body>
+    <div id="container" class="container">
+        <div class="row">
+            <!-- SIGN UP -->
+            <div class="col align-items-center flex-col sign-up">
+                <div class="form-wrapper align-items-center">
+                    <div class="form sign-up">
+                        <div class="input-group">
+                            <i class='bx bxs-user'></i>
+                            <input type="text" id="sign-usernme" name="sign-username" placeholder="Username">
+                        </div>
+                        <div class="input-group">
+                            <i class='bx bx-mail-send'></i>
+                            <input type="text" id="sign-phone" name="sign-phone" placeholder="Phone Number">
+                        </div>
+                        <div class="input-group">
+                            <i class='bx bxs-lock-alt'></i>
+                            <input type="password" id="sign-password" name="sign-password" placeholder="Password">
+                        </div>
+                        <div class="input-group">
+                            <i class='bx bxs-lock-alt'></i>
+                            <input type="password" id="sign-confirm-password" name="sign-confirm-password" placeholder="Confirm password">
+                        </div>
+                        <button onclick="UserSignUp()">Sign up</button>
+                        <p><span>Already have an account?</span><b onclick="toggle()" class="pointer">Sign in here</b></p>
+                    </div>
+                </div>
+            </div>
+            <!-- END SIGN UP -->
+            <!-- SIGN IN -->
+            <div class="col align-items-center flex-col sign-in">
+                <div class="form-wrapper align-items-center">
+                    <div class="form sign-in">
+
+                        <div id="login-error" style="color: red; display: none; margin-bottom: 10px; text-align: center;">err</div>
+
+                        <div class="input-group">
+                            <i class='bx bxs-user'></i>
+                            <input type="text" name="username" id="loginusername" placeholder="Username">
+                        </div>
+                        <div class="input-group">
+                            <i class='bx bxs-lock-alt'></i>
+                            <input type="password" name="password" id="loginpassword" placeholder="Password">
+                        </div>
+                        <button onclick="UserLogin()">Sign in</button>
+                        <p><b>Forgot password?</b></p><p>
+                            <span>Don't have an account?</span><b onclick="toggle()" class="pointer">Sign up here</b></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row content-row">
+            <div class="col align-items-center flex-col">
+                <div class="text sign-in">
+                    <h2>
+                        Welcome
+                    </h2>
+                </div>
+            </div>
+            <div class="col align-items-center flex-col">
+                <div class="text sign-up">
+                    <h2>
+                        Join with us
+                    </h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let container = document.getElementById('container');
+
+        toggle = () => {
+            container.classList.toggle('sign-in');
+            container.classList.toggle('sign-up');
+        };
+
+        setTimeout(() => {
+            container.classList.add('sign-in');
+        }, 200);
+    </script>
+
+    <script>
+    UserLogin = () => {
+        let username = document.getElementById('loginusername').value;
+        let password = document.getElementById('loginpassword').value;
+        console.log(username + ' ' + password);
+
+        Swal.fire({
+            title: "Logging in...",
+            text: "Please wait while we process your request.",
+            icon: "info",
+            allowOutsideClick: false,
+            showConfirmButton: false,
+            willOpen: () => {
+                Swal.showLoading();
+                setTimeout(() => {
+                    document.querySelector(".swal2-popup .swal2-loader").style.borderColor = "#4ea685";
+                    document.querySelector(".swal2-popup .swal2-loader").style.borderTopColor = "transparent";
+                }, 0);
+            }
+        });
+
+
+        $.ajax({
+            type:'POST',
+            url:'/login',
+            data:{
+                username:username, 
+                password:password, 
+                csrfmiddlewaretoken: "{{ csrf_token }}"
+            },
+            datatype:'json',
+
+            success: function(response) {
+                console.log("working");
+                if (response.status === "success") {
+                    console.log("success");
+                    window.location.href = "/";
+                } else {
+                    console.log("failed")
+                    Swal.fire({
+                        title: "Error!",
+                        text: "Username or password is invalid.",
+                        icon: "error",
+                        confirmButtonText: "Try Again",
+                        confirmButtonColor: "#4ea685"
+                    });
+                }
+            },
+            error: function(xhr, status, error) {
+                console.log("AJAX error:", error);
+            }
+        });
+    }
+    </script>
+
+    <script>
+        UserSignUp = () => {
+            let username = document.getElementById('sign-usernme').value;
+            let phone = document.getElementById('sign-phone').value;
+            let password = document.getElementById('sign-password').value;
+            let confirmpassword = document.getElementById('sign-confirm-password').value;
+            
+            Swal.fire({
+                title: "Processing...",
+                text: "Please wait while we process your request.",
+                icon: "info",
+                allowOutsideClick: false,
+                showConfirmButton: false,
+                willOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            $.ajax({
+                type:'POST',
+                url:'/signup',
+                data:{
+                    username : username,
+                    phone: phone,
+                    password : password,
+                    confirmpassword : confirmpassword, 
+                    // csrfmiddlewaretoken: "{{ csrf_token }}"
+                },
+                datatype:'json',
+
+                success: function(response) {
+                    if (response.status === "success") {
+                        Swal.close();
+                        Swal.fire({
+                            title: "Welcome!",
+                            text: "You have signed up successfully!",
+                            icon: "success",
+                            showConfirmButton: true,
+                            confirmButtonColor: "#4ea685"
+                            });
+                        window.location.href = "/login";
+                    } 
+                    else {
+                        let errorMessage = "";
+                        if (response.error) {
+                            console.log(response.error['add_pass_error']);
+                            errorMessage += response.error['username_error'] ? response.error['username_error'] + "\n" : "";
+                            errorMessage += response.error['phone_error'] ? response.error['phone_error'] + "\n" : "";
+                            errorMessage += response.error['pass_error'] ? response.error['pass_error'] + "\n" : "";
+                            errorMessage += response.error['add_pass_error'] ? response.error['add_pass_error'] + "\n" : "";
+                            errorMessage += response.error['data_error'] ? response.error['data_error'] : "";
+                        }
+                        Swal.fire({
+                            title: "Signup Failed!",
+                            text: errorMessage || "An unknown error occurred.",
+                            icon: "error",
+                            confirmButtonText: "Try Again",
+                            confirmButtonColor: "#4ea685",
+                        });
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.log("AJAX error:", error);
+                }
+            });
+        }
+    </script>
+</body>
+</html>

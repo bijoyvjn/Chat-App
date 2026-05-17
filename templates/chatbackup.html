@@ -1,0 +1,201 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chit-Chat</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/chathome.css' %}">
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+</head>
+
+<style>
+    .logout-button {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        color: white;
+        text-decoration: none;
+        font-weight: bold;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+        font-size: 16px;
+    }
+    
+    .logout-button i {
+        font-size: 18px;
+    }
+    
+</style>
+
+<body>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <!-- Sidebar Header -->
+        <div class="sidebar-header">
+            <img src="{% static 'images\speech_bubble.jpg' %}" alt="User">
+            <div class="icons">
+                <i class="fas fa-comment"></i>
+                <i class="fas fa-search"></i>
+                <a href="{% url 'logout' %}" style="color: white;"> <i class="fas fa-sign-out-alt"></i> </a>
+            </div>
+            
+
+            
+        </div>
+        
+        <!-- Chat List -->
+        {% for dat in data %}
+        <a href="{% url 'allmessages' dat.uid %}" style="text-decoration: none; color: black;">
+            <div class="contact">
+                <img src="{% static 'images\test.jpg' %}" alt="User">
+                <div>
+                    {% if dat.user_1 != request.user %}
+                        <strong>{{ dat.user_1 }}</strong>
+                    {% else %}
+                        <strong>{{ dat.user_2 }}</strong>
+                    {% endif %}
+                    <br>
+                    <small>Last message...</small>
+                </div>
+            </div>
+        </a>
+
+        {% endfor %}
+    
+    </div>
+
+    <!-- Chat Window -->
+    <div class="chat-window">
+        <!-- Chat Header -->
+        <div class="chat-header">
+            <div style="display: flex; align-items: center;">
+                <img src="{% static 'images\test.jpg' %}" alt="Chat User">
+                <span id="chat-title">{{comp}}</span>
+                <input type="text" value={{comp}} id="comp-id" hidden>
+                <input type="text" value="{{room_id}}" id="room-id" hidden>
+            </div>
+            <div class="icons">
+                <i class="fas fa-video"></i>
+                <i class="fas fa-phone"></i>
+                <i class="fas fa-ellipsis-v"></i>
+            </div>
+        </div>
+
+        <!-- Chat Body -->
+        <div class="chat-body" id="chat-body">
+            {% for message in messages %}
+                <div class="chat-message {% if message.sender == request.user %}sent{% else %}received{% endif %}">
+                    {{ message.content }}
+                    <div class="message-time">
+                        {{ message.timestamp|date:"H:i" }}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- Chat Footer -->
+        <div class="chat-footer">
+            <input type="text" id="message-input" placeholder="Type a message..." />
+            <button id="send-button" onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+let chatBody = document.getElementById("chat-body");
+chatBody.scrollTop = chatBody.scrollHeight;
+document.getElementById("message-input").focus();
+</script>
+
+
+<script>
+function connectWebSocket() {
+    let chatBody = document.getElementById("chat-body");
+    let protocol = window.location.protocol === "https:" ? "wss://" : "ws://";
+    let roomId = document.getElementById("room-id")?.value || "default-room";
+    let url = `${protocol}${window.location.host}/ws/chat/${roomId}/`;
+    let userName = "{{request.user}}"
+
+    const chatSocket = new WebSocket(url);
+
+    chatSocket.onopen = function () {
+        console.log("on onpen");
+    };
+
+    chatSocket.onclose = function(e){
+        console.log('on close');
+    }
+
+    chatSocket.onmessage = function(e) {
+        let messageInput = document.getElementById("message-input");
+        let message = document.getElementById("message-input").value;
+        let compa = document.getElementById("comp-id").value;
+        console.log("entering !")
+        if (message !== "") {
+            $.ajax({
+                type:'GET',
+                url:"{% url 'sendmessages' %}",
+                data:{msg: message, comp: compa},
+                datatype:'json',
+                success:function(data)
+                {
+                    console.log("data saved successfully !")
+                }
+            });
+        }
+
+        if (chatSocket.readyState === 1) {
+            console.log("starting !")
+            const data = JSON.parse(e.data);
+            console.log('web frontend data', data)
+
+            const messageDiv = document.createElement("div");
+            messageDiv.classList.add("chat-message", data.username === userName ? "sent" : "received");
+
+            const messageContent = document.createElement("div");
+            messageContent.textContent = data.message;
+
+            const timeDiv = document.createElement("div");
+            timeDiv.classList.add("message-time");
+            const now = new Date();
+            timeDiv.textContent = now.getHours().toString().padStart(2, "0") + ":" + now.getMinutes().toString().padStart(2, "0");
+
+            messageDiv.appendChild(messageContent);
+            messageDiv.appendChild(timeDiv);
+            chatBody.appendChild(messageDiv);
+
+            document.getElementById("message-input").value = "";
+            if (data.username === userName) {
+                document.getElementById("message-input").value = "";
+            }
+            chatBody.scrollTop = chatBody.scrollHeight;
+        };
+    }
+
+    document.getElementById("send-button").onclick = function() {
+    const messageInput = document.getElementById("message-input");
+    const message = messageInput.value;
+
+    if (message.trim() !== "") {
+        chatSocket.send(JSON.stringify({
+            "message": message,
+            "username": "{{request.user}}"
+        }));
+
+    }
+};
+
+}
+
+connectWebSocket();
+
+</script>
+
+</body>
+</html>

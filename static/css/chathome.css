@@ -1,0 +1,237 @@
+body {
+    font-family: Arial, sans-serif;
+    display: flex;
+    height: 100vh;
+    margin: 0;
+}
+/* Sidebar */
+.sidebar {
+    width: 30%;
+    background: #f0f2f5;
+    border-right: 1px solid #ccc;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px;
+    background: #4ea685;
+    color: white;
+}
+.sidebar-header img {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+}
+.sidebar-header .icons {
+    display: flex;
+    gap: 10px;
+}
+.sidebar-header .icons i {
+    cursor: pointer;
+}
+.contact {
+    display: flex;
+    align-items: center;
+    padding: 15px;
+    border-bottom: 1px solid #ddd;
+    cursor: pointer;
+}
+.contact:hover {
+    background: #ddd;
+}
+.contact img {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    margin-right: 10px;
+}
+
+/* Chat Window */
+.chat-window {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+.chat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #4ea685;
+    color: white;
+    padding: 15px;
+}
+.chat-header img {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    margin-right: 10px;
+}
+.chat-header .icons {
+    display: flex;
+    gap: 10px;
+}
+.chat-header .icons i {
+    cursor: pointer;
+}
+.chat-body {
+    flex: 1;
+    padding: 15px;
+    overflow-y: auto;
+    background: #e5ddd5;
+    display: flex;
+    flex-direction: column;
+}
+.chat-message {
+    display: flex;
+    flex-direction: column;
+    max-width: 70%;
+    padding: 8px 12px;
+    margin: 5px;
+    border-radius: 10px;
+    font-size: 14px;
+    position: relative;
+}
+.sent {
+    align-self: flex-end;
+    background: #dcf8c6;
+    border-bottom-right-radius: 0px;
+}
+.received {
+    align-self: flex-start;
+    background: white;
+    border-bottom-left-radius: 0px;
+}
+.message-time {
+    font-size: 10px;
+    color: #666;
+    margin-top: 3px;
+    text-align: right;
+}
+.chat-footer {
+    display: flex;
+    padding: 10px;
+    background: white;
+    border-top: 1px solid #ccc;
+}
+.chat-footer input {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 5px;
+    outline: none;
+}
+.chat-footer button {
+    margin-left: 10px;
+    padding: 10px 15px;
+    border: none;
+    background: #25d366;
+    color: white;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.logout-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    color: white;
+    text-decoration: none;
+    font-weight: bold;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+    font-size: 16px;
+}
+
+.logout-button i {
+    font-size: 18px;
+}
+
+
+.popup {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    background: rgba(128, 128, 128, 0.5); /* Grey transparent background */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0px 4px 15px rgba(0, 0, 0, 0.2);
+    text-align: center;
+    /* display: none; */
+    flex-direction: column;
+    gap: 10px;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 10;
+}
+
+.popup-content {
+    top: -10%;
+    width: 50%;
+    height: 25%;
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    position: relative;
+}
+
+
+.close-button {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.search-container {
+    display: flex;
+    align-items: center;
+    background: #f3f3f3;
+    padding: 12px;
+    border-radius: 25px;
+    box-shadow: inset 0px 2px 5px rgba(0, 0, 0, 0.1);
+}
+.search-box {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 12px;
+    font-size: 16px;
+    outline: none;
+}
+.search-button {
+    background-color: #4ea685;
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.search-button:hover {
+    background-color: #3d8c6f;
+}
+.result {
+    margin-top: 15px;
+    font-weight: bold;
+    padding: 12px;
+    border-radius: 10px;
+    background: #f9f9f9;
+    display: none;
+}
+
+

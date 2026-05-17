@@ -1,0 +1,350 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chit-Chat</title>
+    <link rel="stylesheet" href="{% static 'css/chathome.css' %}">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+        <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+
+<style>
+    .profile-card {
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+        padding: 20px;
+        width: 320px;
+        text-align: center;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .profile-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.3);
+    }
+    .name {
+        font-size: 28px;
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 10px;
+    }
+    .location {
+        font-size: 18px;
+        color: #666;
+        margin-bottom: 20px;
+    }
+    .interests {
+        font-size: 16px;
+        color: #444;
+        margin-bottom: 25px;
+        font-style: italic;
+    }
+    .stats {
+        display: flex;
+        justify-content: space-between;
+        font-size: 18px;
+        color: #333;
+    }
+    .stats div {
+        flex: 1;
+        padding: 10px;
+        background: #f0f0f0;
+        border-radius: 8px;
+        margin: 0 5px;
+        transition: background 0.3s ease;
+    }
+    .stats div:hover {
+        background: #e0e0e0;
+    }
+</style>
+
+
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <!-- Sidebar Header -->
+        <div class="sidebar-header">
+            <img src="{% static 'images\chatlogo.jpg' %}" alt="User">
+            <p>{{request.user}}</p>
+            <div class="icons">
+                <div title="Search" id="search-icon" style="color: white;"> <i class="fas fa-search"></i> </div>
+                <div title="Add Friend" id="add-frnd" style="color: white;"> <i class="fas fa-user"></i> </div>
+                <a title="logout" href="{% url 'logout' %}" style="color: white;"> <i class="fas fa-sign-out-alt"></i> </a>
+            </div>
+        </div>
+
+        <!-- Chat List -->
+        {% for dat in data %}
+        <a href="{% url 'allmessages' dat.uid %}" style="text-decoration: none; color: black;">
+            <div class="contact">
+                <img src="{% static 'images\test.jpg' %}" alt="User">
+                <div>
+                    {% if dat.user_1 != request.user %}
+                    <strong>{{ dat.user_1 }}</strong>
+                    {% else %}
+                    <strong>{{ dat.user_2 }}</strong>
+                    {% endif %}
+                    <br>
+                    <small>Last message...</small>
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+
+    <!-- Chat Window -->
+    <div class="chat-window">
+        <!-- Chat Header -->
+        <div class="chat-header">
+            <div style="display: flex; align-items: center;">
+                <img src="{% static 'images\test.jpg' %}" alt="Chat User">
+                <span id="chat-title">{{comp}}</span>
+                <input type="text" value={{comp}} id="comp-id" hidden>
+                <input type="text" value="{{room_id}}" id="room-id" hidden>
+            </div>
+            <!-- <div class="icons"> -->
+                <!-- <i class="fas fa-video"></i> -->
+                <!-- <i class="fas fa-phone"></i> -->
+                <!-- <i class="fas fa-ellipsis-v"></i> -->
+            <!-- </div> -->
+        </div>
+
+        <!-- Chat Body -->
+        <div class="chat-body" id="chat-body">
+            {% for message in messages %}
+            <div class="chat-message {% if message.sender == request.user %}sent{% else %}received{% endif %}">
+                {{ message.content }}
+                <div class="message-time">
+                    {{ message.timestamp|date:"H:i" }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Chat Footer -->
+        <div class="chat-footer">
+            <input type="text" id="message-input" placeholder="Type a message..." />
+            <button id="send-button">Send</button>
+        </div>
+    </div>
+
+    <div class="popup" id="search-popup" style="display: none;">
+        <div class="popup-content">
+            <span class="close-button" onclick="closePopup()">&times;</span>
+            <h2>Search</h2>
+            <div class="search-container">
+                <input type="text" id="searchInput" class="search-box" placeholder="Search...">
+                <button class="search-button" onclick="performSearch()">🔍</button>
+            </div>
+            <!-- id="profile" -->
+            <div id="result" class="result"></div>
+        </div>
+
+        <div class="profile-card" id="profile" style="display: none;">
+            <div class="name" id="profile-user-name"></div>
+            <!-- <div class="location"></div> -->
+            <div class="interests" id="profile-user-status"></div>
+            <div class="stats">
+                <div style="background-color: #4ea685; cursor: pointer;" onclick="AddFriend()">
+                    <i class="fas fa-user" style="color: white;"></i>
+                </div>
+                <!-- <div style="background-color: #4ea685;"><i class="fas fa-comment" style="color: white;"></i></div> -->
+            </div>
+        </div>
+
+    </div>
+
+</body>
+
+<!-- onload -->
+<script>
+    let chatBody = document.getElementById("chat-body");
+    chatBody.scrollTop = chatBody.scrollHeight;
+    document.getElementById("message-input").focus();
+
+    document.getElementById("add-frnd").addEventListener("click", function() {
+    document.getElementById("search-popup").style.display = "flex";
+});
+</script>
+
+<!-- websocket -->
+<script>
+function connectWebSocket() {
+    var chatBody = document.getElementById("chat-body");
+    var protocol = window.location.protocol === "https:" ? "wss://" : "ws://";
+    var roomId = document.getElementById("room-id")?.value || "default-room";
+    var url = `${protocol}${window.location.host}/ws/chat/${roomId}/`;
+    var userName = "{{request.user}}"
+    const chatSocket = new WebSocket(url);
+
+    chatSocket.onopen = function () {
+        console.log("on onpen");
+    };
+
+    chatSocket.onclose = function (e) {
+        console.log('on close');
+    }
+
+    chatSocket.onmessage = function (e) {
+        let messageInput = document.getElementById("message-input");
+        let message = document.getElementById("message-input").value;
+        let compa = document.getElementById("comp-id").value;
+        if (message !== "") {
+            $.ajax({
+                type: 'GET',
+                url: "{% url 'sendmessages' %}",
+                data: { msg: message, comp: compa },
+                datatype: 'json',
+                success: function (data) {
+                    console.log("data saved successfully !")
+                }
+            });
+        }
+
+        if (chatSocket.readyState === 1) {
+            const data = JSON.parse(e.data);
+            console.log('web frontend data', data)
+
+            const messageDiv = document.createElement("div");
+            messageDiv.classList.add("chat-message", data.username === userName ? "sent" : "received");
+
+            const messageContent = document.createElement("div");
+            messageContent.textContent = data.message;
+
+            const timeDiv = document.createElement("div");
+            timeDiv.classList.add("message-time");
+            const now = new Date();
+            timeDiv.textContent = now.getHours().toString().padStart(2, "0") + ":" + now.getMinutes().toString().padStart(2, "0");
+
+            messageDiv.appendChild(messageContent);
+            messageDiv.appendChild(timeDiv);
+            chatBody.appendChild(messageDiv);
+
+            document.getElementById("message-input").value = "";
+            if (data.username === userName) {
+                document.getElementById("message-input").value = "";
+            }
+            chatBody.scrollTop = chatBody.scrollHeight;
+        };
+    }
+
+    document.getElementById("send-button").onclick = function () {
+        const messageInput = document.getElementById("message-input");
+        const message = messageInput.value;
+
+        if (message.trim() !== "") {
+            chatSocket.send(JSON.stringify({
+                "message": message,
+                "username": "{{request.user}}"
+            }));
+
+        }
+    };
+}
+
+connectWebSocket();
+
+</script>
+
+<!-- search pop-up -->
+<script>
+function closePopup() {
+    document.getElementById("search-popup").style.display = "none";
+    document.getElementById("profile").style.display = "none";
+    document.getElementById("result").style.display = "none";
+    document.getElementById("searchInput").value = "";
+}
+
+function performSearch() {
+    let searchTerm = document.getElementById("searchInput").value;
+    let resultBox = document.getElementById("result");
+    let profileBox = document.getElementById("profile");
+    
+    if (searchTerm === "") {
+        resultBox.style.display = "none";
+        return;
+    }
+
+    $.ajax({
+        type:'POST',
+        url: "{% url 'chat-search' %}",
+        data:{ searchterm : searchTerm,
+            csrfmiddlewaretoken: "{{ csrf_token }}"
+        },
+        datatype:'json',
+
+        success: function(response) {
+            if (response.status === "success") {
+                resultBox.style.display = "none";
+                profileBox.style.display = "block";
+
+                document.getElementById('profile-user-name').innerHTML = response.data['name']
+                document.getElementById('profile-user-status').innerHTML = response.data['status']
+            } 
+            else {
+                profileBox.style.display = "none";
+                resultBox.style.display = "block";
+
+                resultBox.innerHTML = "Nothing Found !";
+                resultBox.style.color = "red";
+                resultBox.style.background = "#fdeaea";
+            }
+        
+        },
+        error: function(xhr, status, error) {
+            console.log("AJAX error:", error);
+        }
+    });
+}
+
+function AddFriend(){
+    let frnd = document.getElementById("profile-user-name").value;
+
+    $.ajax({
+        type:'POST',
+        url: "{% url 'add-friend' %}",
+        data:{ frnd : frnd,
+            csrfmiddlewaretoken: "{{ csrf_token }}"
+        },
+        datatype:'json',
+
+        success: function(response) {
+            console.log(response.status)
+            if (response.status === "Success") {
+                Swal.fire({
+                    title: "You and " + response.friend + " are now Friends !",
+                    icon: "success",
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    timer: 2000,  
+                    timerProgressBar: true
+                }).then(() => {
+                    window.location.reload();
+                });
+            } 
+            else {
+                    Swal.fire({
+                    title: "The Phone Number is Not Available !",
+                    icon: "error",
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    timer: 2000,
+                    timerProgressBar: true
+                });
+            }
+        
+        },
+        error: function(xhr, status, error) {
+            console.log("AJAX error:", error);
+        }
+    });
+
+}
+
+</script>
+
+</html>
